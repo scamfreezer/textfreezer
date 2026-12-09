@@ -253,9 +253,10 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .cmd__copy:hover { background: var(--frost); }
 .cmd__copy:active { background: var(--navy); color: var(--ice); }
 .cmd__icon-done { display: none; }
-.cmd__copy[data-copied] { background: var(--navy); color: var(--ice); }
-.cmd__copy[data-copied] .cmd__icon-copy { display: none; }
-.cmd__copy[data-copied] .cmd__icon-done { display: block; }
+/* data-copied lives on <html>: attributes inside the frozen body get reverted */
+html[data-copied] .cmd__copy { background: var(--navy); color: var(--ice); }
+html[data-copied] .cmd__icon-copy { display: none; }
+html[data-copied] .cmd__icon-done { display: block; }
 
 /* ---------- Freezer label ---------- */
 

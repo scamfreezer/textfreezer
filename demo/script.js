@@ -1,8 +1,8 @@
 // Demo bootstrap. All DOM mutations happen BEFORE freeze(). Once the body is
 // frozen, programmatic edits to text or children inside it get reverted too.
-// Anything that must change after load either toggles an attribute (the
-// library doesn't revert attributes) or lives on <html>, which is outside the
-// frozen <body>.
+// Text, elements and attributes inside <body> are all reverted, so anything
+// that must change after load lives on <html>, which is outside the frozen
+// <body>.
 (function () {
   function ready(fn) {
     if (document.readyState !== 'loading') fn();
@@ -46,7 +46,7 @@
 
     // Copy-to-clipboard. Delegated from document because a structural revert
     // replaces body.innerHTML, which drops listeners bound to the old nodes.
-    // Feedback is an attribute toggle (CSS swaps the icon), so no text changes.
+    // Feedback is a data-copied attribute on <html> (CSS swaps the icon).
     document.addEventListener('click', function (e) {
       // "Make the scammer's edit for me": rewrite the balance exactly the way
       // DevTools would. The freeze reverts it before the next paint.
@@ -58,12 +58,8 @@
       var btn = e.target.closest && e.target.closest('[data-copy]');
       if (!btn || !navigator.clipboard) return;
       navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function () {
-        btn.setAttribute('data-copied', '');
-        btn.setAttribute('aria-label', 'Copied');
-        setTimeout(function () {
-          btn.removeAttribute('data-copied');
-          btn.setAttribute('aria-label', 'Copy install command');
-        }, 1600);
+        root.setAttribute('data-copied', '');
+        setTimeout(function () { root.removeAttribute('data-copied'); }, 1600);
       });
     });
 
@@ -85,7 +81,7 @@
       root.classList.add('is-thawing');
       clearTimeout(thawTimer);
       thawTimer = setTimeout(function () { root.classList.remove('is-thawing'); }, 2400);
-    }).observe(document.body, { characterData: true, childList: true, subtree: true });
+    }).observe(document.body, { characterData: true, childList: true, attributes: true, subtree: true });
 
     // Freeze the whole document body as a single root. Section-level freezes
     // leave a deletion attack open: a section-scoped observer can't see its

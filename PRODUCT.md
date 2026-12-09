@@ -12,7 +12,7 @@ Confirmed by Dan (2026-12-09): the real visitor mix is unknown. Evidence on hand
 
 ## Product Purpose
 
-textfreezer (`@scamfreezer/textfreezer`) is a ~60-line MIT JavaScript library. `freeze(element)` installs a closure-captured MutationObserver that reverts any text or DOM edit inside the element, so a refund scammer on a screen-share cannot use DevTools to doctor a bank balance in front of a victim. Success: adoption. More pages ship it, more people star and share the repo.
+textfreezer (`@scamfreezer/textfreezer`) is a ~70-line MIT JavaScript library. `freeze(element)` installs a closure-captured MutationObserver that reverts any text, attribute or DOM edit inside the element, so a refund scammer on a screen-share cannot use DevTools to doctor a bank balance in front of a victim. Success: adoption. More pages ship it, more people star and share the repo.
 
 ## Positioning
 

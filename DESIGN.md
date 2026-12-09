@@ -235,7 +235,7 @@ Solid, chunky and plainly clickable.
 - **Plain:** transparent with navy border and text. On navy the primary inverts to frost fill and the plain button uses an ice border at 55%.
 
 ### Install command
-An ice field with a 2px navy border and 8px radius holding a mono command with a steel `$` prompt, joined to a square copy well in light frost. Copy success is shown by setting a `data-copied` attribute: the well turns navy and the icon swaps to a check. No text changes.
+An ice field with a 2px navy border and 8px radius holding a mono command with a steel `$` prompt, joined to a square copy well in light frost. Copy success is shown by setting `data-copied` on `<html>` (attributes inside the frozen body get reverted): the well turns navy and the icon swaps to a check. No text changes.
 
 ### Freezer label (signature)
 Label-white paper, square corners, rotated about 2.4 degrees, stuck-label shadow, and a 700ms "stick" entrance that settles it from a slight lift. Contents: a widely tracked display head ("FROZEN", 0.32em), the freeze time in marker, a marker contents line, a count row between 2px navy rules, and a short instruction with keycap-style kbd (1px border, 3px bottom). The counter number is rendered by CSS `counter()` from `--reverts` on `<html>`.
@@ -256,7 +256,7 @@ Sticky top bar: display wordmark left; Archivo 500 links in navy-2 that turn nav
 
 ### Do:
 - **Do** keep thaw orange (#ff5b1f) for the live revert moment only, triggered by `html.is-thawing`.
-- **Do** keep all post-load state on `<html>` (classes, CSS custom properties rendered with `counter()` or generated content) or in attributes (`data-copied`, `aria-label`). The body is frozen at load.
+- **Do** keep all post-load state on `<html>` (classes, CSS custom properties rendered with `counter()` or generated content) including attribute flags like `data-copied`. The body is frozen at load, attributes included.
 - **Do** finish all DOM setup before `freeze()` runs.
 - **Do** open every section with a 3px solid navy rule and an uppercase condensed headline.
 - **Do** put handwriting only on freezer labels, rotated a couple of degrees with the stuck-label shadow.

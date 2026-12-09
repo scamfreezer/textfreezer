@@ -10,11 +10,43 @@ export function freeze(targetNode) {
     };
 
     const textNodeOriginalValueMap = new Map();
+    // element -> Map(attributeName -> original value, or null if it was absent)
+    const originalAttributesMap = new WeakMap();
     const originalHTML = targetNode.innerHTML;
 
     // Callback function to execute when mutations are observed
     const callback = (mutationList, observer) => {
         for (const mutation of mutationList) {
+            if (mutation.type === 'attributes') {
+                // Handled before the isChangeInProgress check so an attribute
+                // edit batched with another revert on the same element isn't
+                // skipped. No lock needed: the first oldValue seen for an
+                // attribute is its original, and our own revert's echo is
+                // ignored because the value then already matches it.
+                const element = mutation.target;
+                const ns = mutation.attributeNamespace;
+                const name = mutation.attributeName;
+                const key = (ns || '') + '|' + name;
+                let originals = originalAttributesMap.get(element);
+                if (!originals) {
+                    originals = new Map();
+                    originalAttributesMap.set(element, originals);
+                }
+                if (!originals.has(key)) {
+                    originals.set(key, mutation.oldValue);
+                }
+                const original = originals.get(key);
+                if (element.getAttributeNS(ns, name) === original) {
+                    continue;
+                }
+                if (original === null) {
+                    element.removeAttributeNS(ns, name);
+                } else {
+                    element.setAttributeNS(ns, name, original);
+                }
+                continue;
+            }
+
             if (mutation.target.isChangeInProgress) {
                 continue;
             }

@@ -7,7 +7,7 @@
 
 ![textfreezer_demo](https://user-images.githubusercontent.com/960790/211227322-17dd9942-70ee-4955-aee4-b8e1bf91e3d9.gif)
 
-A tiny library (~60 lines) that installs a `MutationObserver` on a target element and reverts any in-browser edits to its text content or DOM structure. Built to close the *"the scammer then edits the HTML…"* step that shows up in nearly every refund-scam takedown video.
+A tiny library (~70 lines) that installs a `MutationObserver` on a target element and reverts any in-browser edits to its text, attributes or DOM structure. Built to close the *"the scammer then edits the HTML…"* step that shows up in nearly every refund-scam takedown video.
 
 Live demo: [scamfreezer.com](https://scamfreezer.com).
 
@@ -38,7 +38,7 @@ Or via the UMD global (after the `<script>` tag above):
 <script>window.textfreezer.freeze(document.querySelector('#protected'));</script>
 ```
 
-After the call, any attempt to edit the element's text content (typing in DevTools, scripted `textContent` changes, child node insertions/removals) is immediately reverted. The observer is captured in the function's closure — there is no exposed handle to switch it off after the fact.
+After the call, any attempt to edit the element (typing in DevTools, scripted `textContent` changes, changed or removed attributes such as `style`, `class` or `hidden`, child node insertions/removals) is immediately reverted. The observer is captured in the function's closure — there is no exposed handle to switch it off after the fact.
 
 Useful for any page where a number must not be doctored on screen: bank dashboards, broker statements, insurance quotes, refund confirmations.
 
