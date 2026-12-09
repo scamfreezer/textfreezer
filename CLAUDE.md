@@ -62,7 +62,7 @@ The `MutationObserver` instance is a local inside `freeze()`, never returned, ne
 
 ## Site conventions
 
-- **Whole-body freeze.** `demo/script.js` calls `freeze(document.body)` — the entire page is one frozen root. This is deliberate: section-level freezing is vulnerable to a deletion attack, because a section's own observer can't see itself being detached from its parent. The contact form lives inside the frozen body too, and that's fine — typing into `<input>` / `<textarea>` updates `element.value` (a property), not text nodes, so no characterData/childList mutation fires. Submit is a normal browser navigation, also outside the observer. Browser extensions that inject DOM near the form (Grammarly, password managers) will have their injections reverted; accepted tradeoff.
+- **Whole-body freeze.** `demo/script.js` calls `freeze(document.body)` — the entire page is one frozen root. This is deliberate: section-level freezing is vulnerable to a deletion attack, because a section's own observer can't see itself being detached from its parent. Anything that must change after load either toggles an attribute (the library doesn't revert attributes; e.g. the copy button's `data-copied`) or lives on `<html>`, which is outside the frozen body (the revert flash and counter: `html.is-thawing` and `--reverts`, rendered with CSS `counter()`). Click handlers are delegated from `document`, because a structural revert replaces `body.innerHTML` and drops listeners bound to old nodes.
 - **All DOM setup must happen before `freeze()` runs.** `script.js` does its setup synchronously inside `DOMContentLoaded`, then calls `freeze()` last. Any DOM mutation made AFTER freeze gets reverted. The page is intentionally fully static after load. If something genuinely needs to be dynamic, it has to live in form-input land (where typing doesn't mutate the DOM), not in text nodes.
 - **Bank panel content is fictional on purpose.** "Meridian Federal" is a made-up institution; using a real bank name + colors + logo would create trademark/passing-off risk on a page about financial fraud. Do not "improve" the realism by swapping in a real bank.
 
@@ -75,7 +75,6 @@ Several manual steps must happen before scamfreezer.com goes live. Local dev (`n
 3. **Pages settings** in the GitHub repo: Source = `gh-pages` branch.
 4. **Publish `@scamfreezer/textfreezer@1.0.0` to npm.** First publish under the new scoped name goes via tag push (`git tag v1.0.0 && git push --tags`) → `publish.yml`. The token in `NPM_TOKEN` must have publish rights on the `@scamfreezer` npm org (granular access tokens may need explicit `@scamfreezer` scope grant in npmjs.com settings).
 5. **Deprecate the old name** once the new package is up: `npm deprecate text-freezer@"<99.0" "Renamed to @scamfreezer/textfreezer"`.
-6. **Replace the Formspree placeholder** in `demo/index.html` (`https://formspree.io/f/REPLACE_WITH_FORM_ID` → real form ID) before the deploy is useful.
 
 If a session is diagnosing a deploy failure due to `npm install` not finding `@scamfreezer/textfreezer`, the fix is "step 4 hasn't happened yet," not a workaround in `build.mjs`.
 

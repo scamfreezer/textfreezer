@@ -1,5 +1,8 @@
-// Demo bootstrap. All DOM mutations happen BEFORE freeze() — once a zone is
-// frozen, programmatic edits inside it get reverted by the observer too.
+// Demo bootstrap. All DOM mutations happen BEFORE freeze(). Once the body is
+// frozen, programmatic edits to text or children inside it get reverted too.
+// Anything that must change after load either toggles an attribute (the
+// library doesn't revert attributes) or lives on <html>, which is outside the
+// frozen <body>.
 (function () {
   function ready(fn) {
     if (document.readyState !== 'loading') fn();
@@ -7,15 +10,23 @@
   }
 
   ready(function () {
-    // OS-aware DevTools shortcut hint.
-    var kbd = document.getElementById('kbd-devtools');
-    if (kbd) {
-      var ua = (navigator.userAgent || '') + ' ' + (navigator.platform || '');
-      var isMac = /Mac|iPhone|iPad|iPod/.test(ua);
-      kbd.textContent = isMac ? '⌘⌥I' : 'Ctrl+Shift+I';
+    var root = document.documentElement;
+
+    // DevTools hint. Phones and tablets have no DevTools, so point those
+    // visitors at the "make the edit for me" button instead.
+    var isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    var tryEl = document.getElementById('label-try');
+    if (isTouch && tryEl) {
+      tryEl.textContent = 'On a computer, open DevTools and change any text here. On this device, scroll down to the fake bank page and tap the button there.';
+    } else {
+      var kbd = document.getElementById('kbd-devtools');
+      if (kbd) {
+        var isMac = /Mac/.test(navigator.platform || navigator.userAgent || '');
+        kbd.textContent = isMac ? '⌘⌥I' : 'Ctrl+Shift+I';
+      }
     }
 
-    // Frozen-at timestamp for the topbar chip — set once, then frozen forever.
+    // Freezer-label timestamp: the second this page froze. Set once.
     var t = document.getElementById('frozen-time');
     if (t) {
       var now = new Date();
@@ -26,72 +37,59 @@
     // Assemble the contact email at runtime to slow naive scrapers.
     var slot = document.getElementById('email-slot');
     if (slot) {
-      var user = 'dan';
-      var domain = 'scamfreezer.com';
-      var addr = user + '@' + domain;
+      var addr = 'dan' + '@' + 'scamfreezer.com';
       var a = document.createElement('a');
       a.href = 'mailto:' + addr;
       a.textContent = addr;
-      a.rel = 'noopener';
       slot.replaceChildren(a);
     }
 
-    // Contact form: AJAX submit to Formsubmit so the visitor stays on
-    // scamfreezer.com instead of bouncing to formsubmit.co's thank-you page.
-    // Success/error states are pre-rendered with `hidden` and toggled via
-    // attribute changes — which the freeze observer ignores (it only reverts
-    // characterData and childList mutations), so the page stays frozen but
-    // the form state still updates after submit.
-    var form = document.querySelector('.contact__form');
-    if (form) {
-      var successEl = document.querySelector('.contact__success');
-      var errorEl = form.querySelector('.contact__feedback--error');
-      var submitBtn = form.querySelector('button[type="submit"]');
-
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-
-        // Anti-spam: a hidden field humans don't see — if it has a value,
-        // a bot filled it; drop silently.
-        var trap = form.querySelector('input[name="website"]');
-        if (trap && trap.value) return;
-
-        if (errorEl) errorEl.setAttribute('hidden', '');
-        if (submitBtn) submitBtn.disabled = true;
-
-        fetch(form.action, {
-          method: 'POST',
-          headers: { Accept: 'application/json' },
-          body: new FormData(form),
-        })
-          .then(function (response) {
-            if (!response.ok) throw new Error('non-2xx');
-            return response.json();
-          })
-          .then(function () {
-            form.setAttribute('hidden', '');
-            if (successEl) successEl.removeAttribute('hidden');
-          })
-          .catch(function () {
-            if (errorEl) errorEl.removeAttribute('hidden');
-            if (submitBtn) submitBtn.disabled = false;
-          });
+    // Copy-to-clipboard. Delegated from document because a structural revert
+    // replaces body.innerHTML, which drops listeners bound to the old nodes.
+    // Feedback is an attribute toggle (CSS swaps the icon), so no text changes.
+    document.addEventListener('click', function (e) {
+      // "Make the scammer's edit for me": rewrite the balance exactly the way
+      // DevTools would. The freeze reverts it before the next paint.
+      if (e.target.closest && e.target.closest('[data-fake-edit]')) {
+        var bal = document.getElementById('balance');
+        if (bal && bal.firstChild) bal.firstChild.textContent = '$1,011,348.52';
+        return;
+      }
+      var btn = e.target.closest && e.target.closest('[data-copy]');
+      if (!btn || !navigator.clipboard) return;
+      navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function () {
+        btn.setAttribute('data-copied', '');
+        btn.setAttribute('aria-label', 'Copied');
+        setTimeout(function () {
+          btn.removeAttribute('data-copied');
+          btn.setAttribute('aria-label', 'Copy install command');
+        }, 1600);
       });
-    }
+    });
+
+    // Revert indicator. A second, separate observer notices edit attempts and
+    // flashes the page. Its state lives on <html> (a class and a CSS custom
+    // property rendered with counter()), outside the frozen body, so the
+    // library never fights it. One burst of mutations (the edit plus the
+    // library's revert) counts as one attempt.
+    var reverts = 0;
+    var burst = null;
+    var thawTimer = null;
+    new MutationObserver(function () {
+      if (burst) return;
+      burst = setTimeout(function () { burst = null; }, 400);
+      reverts += 1;
+      root.style.setProperty('--reverts', String(reverts));
+      root.classList.remove('is-thawing');
+      void root.offsetWidth; // restart the flash animation
+      root.classList.add('is-thawing');
+      clearTimeout(thawTimer);
+      thawTimer = setTimeout(function () { root.classList.remove('is-thawing'); }, 2400);
+    }).observe(document.body, { characterData: true, childList: true, subtree: true });
 
     // Freeze the whole document body as a single root. Section-level freezes
-    // leave a deletion attack open: a scammer could remove a section element
-    // from its parent, and a section-scoped observer can't see its own
-    // detachment. Freezing body means *every* childList mutation under body —
-    // including section deletion — is reverted.
-    //
-    // The contact form continues to work because typing into <input> or
-    // <textarea> updates the element's `value` property, not its child text
-    // nodes. No characterData or childList mutation fires, so the observer
-    // never sees keystrokes. Submit posts to Formspree as a normal browser
-    // navigation, also outside the observer's scope. Browser extensions that
-    // inject DOM near the form (Grammarly, password managers) will have their
-    // injections reverted — an accepted tradeoff for this page's threat model.
+    // leave a deletion attack open: a section-scoped observer can't see its
+    // own detachment from the parent.
     window.textfreezer.freeze(document.body);
   });
 })();
